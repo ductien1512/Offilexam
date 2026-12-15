@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Offilexam demo</title>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,wght@0,400;1,400&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:#F2EDE0;--card:#FAF6EC;--ink:#2B2117;--line:#D8CBA9;--blue:#2F4A73;--on:#FAF6EC;--gbg:#E6EEDC;--green:#34502A;--rbg:#F5E3E0;--red:#8A2F2F;--yellow:#6E500F}
+@media(prefers-color-scheme:dark){:root{--bg:#121A2B;--card:#1A2437;--ink:#E6DCC8;--line:#2E3A52;--blue:#93AEDB;--on:#121A2B;--gbg:#1A3326;--green:#8FD3A4;--rbg:#36202A;--red:#EF9A9A;--yellow:#D9B665}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,sans-serif}
+main{max-width:640px;margin:auto;padding:16px}
+h1{font-size:22px;border-bottom:2px solid var(--yellow);padding-bottom:6px}
+button,.row{display:block;width:100%;text-align:left;font:inherit;color:inherit;background:var(--card);border:1.5px solid var(--line);border-radius:8px;padding:10px 14px;margin:8px 0;cursor:pointer}
+button:disabled{cursor:default;opacity:1;color:var(--ink)}
+.main{background:var(--blue);border-color:var(--blue);color:var(--on);text-align:center;font-weight:600}
+.sel{border-color:var(--blue);box-shadow:inset 0 0 0 2px var(--blue)}
+.ok,.ok:disabled{background:var(--gbg);border-color:var(--green);color:var(--green)}
+.no,.no:disabled{background:var(--rbg);border-color:var(--red);color:var(--red)}
+.miss{border-style:dashed}
+.warn{color:var(--red)}
+.q{font:italic 19px/1.6 'Source Serif 4',Georgia,serif;background:var(--card);border-radius:8px;padding:14px;white-space:pre-wrap}
+.note{font-size:13px;color:var(--yellow)}
+.bar{height:6px;background:var(--line);border-radius:3px}.bar i{display:block;height:6px;background:var(--blue);border-radius:3px}
+input[type=number]{font:inherit;width:90px;padding:6px;background:var(--card);color:var(--ink);border:1.5px solid var(--line);border-radius:6px}
+input{accent-color:var(--blue)}
+:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
+</style>
+</head>
+<body>
+<main id="app">Đang tải bộ câu hỏi…</main>
+<script>let loadError='';addEventListener('error',e=>{if(/questions\.js/.test(e.filename))loadError=e.message+' (dòng '+e.lineno+')'})</script>
+<script src="questions.js"></script>
+<script>
+const app=document.getElementById('app');
+const el=(tag,text='',props={})=>Object.assign(document.createElement(tag),{textContent:text},props);
+const add=(...n)=>app.append(...n);
+const btn=(text,fn,cls='')=>el('button',text,{type:'button',className:cls,onclick:fn});
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+
+/* Lưu câu sai: IndexedDB, nếu bị chặn thì giữ trong bộ nhớ */
+let db=null,saveWarn='';
+const wrong=new Map();
+const keyOf=q=>location.pathname+'|'+JSON.stringify([q.t,q.q,q.o]);
+function openDB(){return new Promise(done=>{
+  const fail=()=>{db=null;saveWarn='Trình duyệt không cho lưu: câu sai sẽ mất khi đóng trang.';done()};
+  try{
+    const r=indexedDB.open('offilexam',1);
+    r.onupgradeneeded=()=>r.result.createObjectStore('wrong');
+    r.onerror=fail;
+    r.onsuccess=()=>{db=r.result;
+      const c=db.transaction('wrong').objectStore('wrong').openCursor();
+      c.onsuccess=()=>{const x=c.result;if(!x)return done();wrong.set(x.key,x.value);x.continue()};
+      c.onerror=fail};
+  }catch{fail()}
+})}
+/* Đúng 3 lần liên tiếp thì xoá; sai thì đếm lại từ 0 */
+function record(q,right){
+  const k=keyOf(q);let n;
+  if(!right)n=0;else if(wrong.has(k))n=wrong.get(k)+1;else return;
+  const drop=n>=3;
+  drop?wrong.delete(k):wrong.set(k,n);
+  if(!db)return;
+  const tx=db.transaction('wrong','readwrite'),s=tx.objectStore('wrong');
+  drop?s.delete(k):s.put(n,k);
+  tx.onerror=()=>saveWarn='Không lưu được câu sai.';
+}
+
+/* Kiểm tra dữ liệu: không tự sửa câu lỗi */
+function check(bank){
+  const good=[],bad=[],ids=new Set();
+  bank.questions.forEach((x,i)=>{
+    if(!x||typeof x!=='object'){bad.push('Câu thứ '+(i+1)+': không đúng cấu trúc');return}
+    const e=[],a=Array.isArray(x.a)?x.a:[x.a],fix=x.fix??0,o=x.o;
+    if(typeof x.q!=='string'||!x.q.trim())e.push('thiếu nội dung q');
+    if(!Array.isArray(o)||o.length<2)e.push('o cần ít nhất 2 đáp án');
+    else{
+      if(!a.length||new Set(a).size!==a.length||!a.every(n=>Number.isInteger(n)&&n>=0&&n<o.length))e.push('a không hợp lệ');
+      if(!Number.isInteger(fix)||fix<0||fix>o.length)e.push('fix không hợp lệ');
+    }
+    if(x.t==null||x.t==='')e.push('thiếu mã title t');
+    if(x.id!=null){if(ids.has(x.id))e.push('trùng id');ids.add(x.id)}
+    e.length?bad.push('Câu '+(x.id??'thứ '+(i+1))+': '+e.join(', ')):good.push({...x,t:String(x.t),a,fix,order:i});
+  });
+  return{good,bad};
+}
+
+let ALL=[],TOPICS={},S;
+const opt={sq:true,so:true,picked:null,count:20};
+const toggle=(label,on,fn)=>{const l=el('label','',{className:'row'}),c=el('input','',{type:'checkbox',checked:on,onchange:()=>fn(c.checked)});l.append(c,' '+label);return l};
+
+function home(){
+  app.replaceChildren(el('h1','Luyện tập'));
+  if(saveWarn)add(el('p',saveWarn,{className:'warn'}));
+  const codes=[...new Set([...Object.keys(TOPICS),...ALL.map(q=>q.t)])].filter(c=>ALL.some(q=>q.t===c));
+  opt.picked??=new Set(codes);
+  const total=el('p'),num=el('input','',{type:'number',min:1,value:opt.count,oninput:()=>opt.count=+num.value});
+  const pool=()=>ALL.filter(q=>opt.picked.has(q.t));
+  const upd=()=>{total.className='';total.textContent='Có '+pool().length+' câu trong các mục đã chọn.'};
+  add(el('b','Chọn mục ôn tập'),...codes.map(c=>toggle((TOPICS[c]??c)+' ('+ALL.filter(q=>q.t===c).length+' câu)',opt.picked.has(c),v=>{v?opt.picked.add(c):opt.picked.delete(c);upd()})),total);
+  const nl=el('label','Số câu: ');nl.append(num);
+  add(nl,toggle('Xáo câu hỏi',opt.sq,v=>opt.sq=v),toggle('Xáo đáp án',opt.so,v=>opt.so=v));
+  add(btn('Bắt đầu',()=>{
+    const p=pool(),n=Math.min(Math.floor(opt.count),p.length);
+    if(!(n>=1)){total.textContent='Chọn ít nhất một mục và nhập số câu từ 1.';total.className='warn';return}
+    const first=shuffle(p.filter(q=>wrong.has(keyOf(q)))),rest=shuffle(p.filter(q=>!wrong.has(keyOf(q))));
+    start([...first,...rest].slice(0,n));
+  },'main'));
+  const saved=ALL.filter(q=>wrong.has(keyOf(q)));
+  if(saved.length)add(btn('Làm lại câu sai đã lưu ('+saved.length+')',()=>start(saved)));
+  upd();
+}
+
+function start(list){
+  const qs=[...list];
+  opt.sq?shuffle(qs):qs.sort((a,b)=>a.order-b.order);
+  S={qs,i:0,done:0,right:0,missed:[]};
+  show();scrollTo(0,0);
+}
+
+function show(){
+  const q=S.qs[S.i],multi=q.a.length>1,cut=q.o.length-q.fix;
+  const head=[...Array(cut).keys()],order=[...(opt.so?shuffle(head):head),...[...Array(q.fix).keys()].map(i=>cut+i)];
+  const picked=new Set(),status=el('p'),bar=el('div','',{className:'bar'}),fill=el('i');
+  bar.append(fill);
+  const upd=()=>{
+    status.textContent='Câu '+(S.i+1)+'/'+S.qs.length+(S.done?' · Đúng '+S.right+'/'+S.done+' ('+Math.floor(S.right*100/S.done)+'%)':'');
+    fill.style.width=S.done*100/S.qs.length+'%';
+  };
+  app.replaceChildren(status,bar,el('p',q.q,{className:'q'}));
+  if(multi)add(el('div','Câu có nhiều đáp án đúng: chọn đủ rồi bấm “Trả lời”.',{className:'note'}));
+  const buttons=order.map(k=>{
+    const b=btn(String(q.o[k]),()=>{
+      if(!multi){picked.add(k);return grade()}
+      picked.has(k)?picked.delete(k):picked.add(k);
+      b.classList.toggle('sel');b.setAttribute('aria-pressed',picked.has(k));
+    });
+    return b;
+  });
+  add(...buttons);
+  const submit=btn('Trả lời',()=>picked.size&&grade(),'main');
+  if(multi)add(submit);
+  const quit=btn('Thoát',home);
+  add(quit);
+  upd();
+  function grade(){
+    const right=picked.size===q.a.length&&q.a.every(k=>picked.has(k));
+    buttons.forEach((b,j)=>{
+      const k=order[j],good=q.a.includes(k),mine=picked.has(k);
+      b.disabled=true;b.className=good?'ok'+(mine?'':' miss'):mine?'no':'';
+      if(good)b.textContent='✓ '+q.o[k]+(mine?'':' (đáp án đúng)');
+      else if(mine)b.textContent='✗ '+q.o[k];
+    });
+    S.done++;right?S.right++:S.missed.push(q);
+    record(q,right);upd();
+    submit.remove();
+    const next=btn(S.i+1<S.qs.length?'Câu tiếp theo':'Xem kết quả',()=>{++S.i<S.qs.length?show():result();scrollTo(0,0)},'main');
+    quit.before(next);
+    next.scrollIntoView({block:'nearest'});
+  }
+}
+
+function result(){
+  const pct=Math.floor(S.right*100/S.qs.length);
+  const msg=pct===100?'Tuyệt đối! Bạn đúng toàn bộ.':pct>=90?'Xuất sắc! Chỉ còn một chút nữa.':pct>=70?'Khá tốt. Xem lại câu sai nhé.':pct>=50?'Đạt, nhưng cần ôn thêm.':'Đừng nản, ôn lại rồi thử tiếp.';
+  app.replaceChildren(el('h1',pct+'%'),el('p','Đúng '+S.right+'/'+S.qs.length+' câu.'),el('p',msg));
+  const missed=S.missed;
+  if(missed.length)add(btn('Làm lại '+missed.length+' câu sai lượt này',()=>start(missed),'main'));
+  add(btn('Về màn hình chọn đề',home));
+}
+
+(async()=>{
+  const bank=typeof BANK==='object'?BANK:null;
+  if(!bank||!Array.isArray(bank.questions)){
+    app.replaceChildren(el('p','Không đọc được bộ câu hỏi. File questions.js phải nằm cùng thư mục và khai báo const BANK = { topics, questions }. '+loadError,{className:'warn'}));return;
+  }
+  TOPICS=bank.topics??{};
+  const{good,bad}=check(bank);
+  ALL=good;
+  await openDB();
+  if(!bad.length&&good.length)return home();
+  app.replaceChildren(el('h1','Kiểm tra bộ câu hỏi'),...bad.map(t=>el('p',t,{className:'warn'})));
+  if(good.length)add(btn('Bỏ '+bad.length+' câu lỗi và tiếp tục',home,'main'));
+  else add(el('p','Không có câu hợp lệ. Sửa questions.js rồi tải lại trang.'));
+})();
+</script>
+</body>
+</html>
