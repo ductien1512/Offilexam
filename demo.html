@@ -485,9 +485,9 @@ function viewQuiz() {
     var cls = 'opt', mark = '', chosen = sel.has(k), right = q.a.indexOf(k) >= 0;
     if (practiceLocked) {
       cls += ' lock';
-      if (chosen && right) { cls += ' ok'; mark = '✓'; }
-      else if (chosen) { cls += ' bad'; mark = '✗'; }
-      else if (right) { cls += ' miss'; mark = '✓'; }
+      if (chosen && right) { cls += ' ok'; mark = &#10003; }
+      else if (chosen) { cls += ' bad'; mark = '✘'; }
+      else if (right) { cls += ' miss'; mark = '✔'; }
     } else {
       if (chosen) cls += ' sel';
       if (locked) cls += ' lock';
@@ -510,8 +510,8 @@ function viewQuiz() {
 
     fb = h('p', { class: 'fb ' + (it.correct ? 'ok' : 'bad'), role: 'status' },
       it.correct
-        ? [h('span', { class: 'fic' }, '✓ '), h('span', null, 'Chính xác! Đáp án đúng là ' + rightList + '.')]
-        : [h('span', { class: 'fic' }, '✕ '), h('span', null, 'Chưa đúng. Bạn chọn ' + chosenList + ', đáp án đúng là ', h('b', null, rightList), '.')]
+        ? [h('span', { class: 'fic' }, '✔ '), h('span', null, 'Chính xác! Đáp án đúng là ' + rightList + '.')]
+        : [h('span', { class: 'fic' }, '✘ '), h('span', null, 'Chưa đúng. Bạn chọn ' + chosenList + ', đáp án đúng là ', h('b', null, rightList), '.')]
     );
   }
 
