@@ -500,7 +500,7 @@ function viewQuiz() {
   });
 
   var fb = null;
-  if (practiceLocked) fb = h('p', { class: 'fb ' + (it.correct ? 'ok' : 'bad'), role: 'status' }, it.correct ? `<span class="fic">✓</span><span>Chính xác! Đáp án đúng là ${q.a}.</span>` : `<span class="fic">✕</span><span>Chưa đúng. Bạn chọn ${chosen}, đáp án đúng là <b>${q.a}. ${q.o[q.a]}</b>.</span>`;
+  if (practiceLocked) fb = h('p', { class: 'fb ' + (it.correct ? 'ok' : 'bad'), role: 'status' }, it.correct ? `<span class="fic">✓</span><span>Chính xác! Đáp án đúng là ${q.a}.</span>` : `<span class="fic">✕</span><span>Chưa đúng. Bạn chọn ${chosen}, đáp án đúng là <b>${q.a}. ${q.o[q.a]}</b>.</span>`);
 
   var act;
   if (!exam) {
