@@ -369,7 +369,7 @@ function viewSettings() {
       return h('button', { type: 'button', 'aria-pressed': String(c[key] === o[0]), onclick: function () { c[key] = o[0]; saveCfg(); if (key === 'theme') applyTheme(); render(); } }, o[1]); }));
   }
   return h('div', null,
-    h('div', { class: 'top' }, iconBtn(ARROW, 'Quay lại', function () { S.screen = 'setup'; render(); }), h('h1', { class: 'grow' }, 'Thiết lập')),
+    h('div', { class: 'top' }, iconBtn(ARROW, 'Quay lại', function () { S.screen = 'setup'; render(); }), h('h1', { class: 'grow' }, 'Cài đặt')),
     h('h2', null, 'Câu hỏi và đáp án'),
     toggle('Xáo thứ tự câu hỏi', 'shuffleQ'),
     toggle('Xáo thứ tự đáp án', 'shuffleA'),
