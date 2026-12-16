@@ -509,7 +509,7 @@ function viewQuiz() {
       return it.order.indexOf(a) - it.order.indexOf(b);
     }).map(function (k) {
       return letterOf(k) + '. ' + q.o[k];
-    }).join('; ');
+    }).join(', ');
 
     fb = h('p', { class: 'fb ' + (it.correct ? 'ok' : 'bad'), role: 'status' },
       it.correct
@@ -530,14 +530,14 @@ function viewQuiz() {
   }
 
   var view = h('div', null,
-    h('div', { class: 'top' }, iconBtn(ARROW, 'Thoát về trang thiết lập', exitQuiz), h('div', { class: 'count' }, (Q.i + 1) + '/' + N), Q.chip),
+    h('div', { class: 'top' }, iconBtn(ARROW, 'Thoát về trang chủ', exitQuiz), h('div', { class: 'count' }, (Q.i + 1) + '/' + N), Q.chip),
     h('div', { class: 'bar', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': N, 'aria-valuenow': exam ? Q.i + 1 : Q.doneCount }, bar),
     h('div', { class: 'card' },
       h('div', { class: 'meta' }, 'Câu ' + (Q.i + 1) + ' · Mã ' + q.id + ' · Mục ' + q.t),
       h('p', { class: 'q' }, q.q),
-      q.multi ? h('p', { class: 'note' }, 'Câu có nhiều đáp án đúng. Chọn tất cả đáp án đúng.') : null,
+      q.multi ? h('p', { class: 'note' }, 'Câu chọn nhiều đáp án.') : null,
       Q.hint ? h('p', { class: 'note err', role: 'alert' }, Q.hint) : null,
-      exam && locked ? h('p', { class: 'note err', role: 'alert' }, 'Hết giờ câu này. Bấm Nộp bài để xem kết quả.') : null),
+      exam && locked ? h('p', { class: 'note err', role: 'alert' }, 'Hết giờ. Bấm Nộp bài để xem kết quả.') : null),
     h('div', { class: 'opts' }, opts), fb,
     act ? h('div', { class: 'act' }, act) : null);
   updateChip();
@@ -566,7 +566,7 @@ function viewResult() {
       h('p', { class: 'ans' }, h('span', { class: 'r' }, 'Bạn chọn: '), mine));
   });
   return h('div', null,
-    h('div', { class: 'top' }, iconBtn(ARROW, 'Về trang chính', function () { S.screen = 'setup'; render(); }), h('h1', { class: 'grow' }, 'Kết quả')),
+    h('div', { class: 'top' }, iconBtn(ARROW, 'Về trang chủ', function () { S.screen = 'setup'; render(); }), h('h1', { class: 'grow' }, 'Kết quả')),
     h('div', { class: 'card score', style: 'margin-top:12px' },
       h('div', { class: 'big' }, pctText(R.correct, R.total)),
       h('div', { class: 'sub' }, 'Đúng ' + R.correct + '/' + R.total + ' câu · ' + (R.mode === 'exam' ? 'Thi thử' : 'Luyện tập') + ' · ' + mmss(R.secs)),
