@@ -485,7 +485,7 @@ function viewQuiz() {
     var cls = 'opt', mark = '', chosen = sel.has(k), right = q.a.indexOf(k) >= 0;
     if (practiceLocked) {
       cls += ' lock';
-      if (chosen && right) { cls += ' ok'; mark = &#10003; }
+      if (chosen && right) { cls += ' ok'; mark = '✔'; }
       else if (chosen) { cls += ' bad'; mark = '✘'; }
       else if (right) { cls += ' miss'; mark = '✔'; }
     } else {
