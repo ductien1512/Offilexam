@@ -517,7 +517,7 @@ function viewQuiz() {
     h('div', { class: 'top' }, iconBtn(ARROW, 'Thoát về trang thiết lập', exitQuiz), h('div', { class: 'count' }, (Q.i + 1) + '/' + N), Q.chip),
     h('div', { class: 'bar', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': N, 'aria-valuenow': exam ? Q.i + 1 : Q.doneCount }, bar),
     h('div', { class: 'card' },
-      h('div', { class: 'meta' }, 'Câu ' + (Q.i + 1) + ' · mã ' + q.id + ' · ' + q.t),
+      h('div', { class: 'meta' }, 'Câu ' + (Q.i + 1) + ' · Mã ' + q.id + ' · Mục ' + q.t),
       h('p', { class: 'q' }, q.q),
       q.multi ? h('p', { class: 'note' }, 'Câu có nhiều đáp án đúng. Chọn tất cả đáp án đúng.') : null,
       Q.hint ? h('p', { class: 'note err', role: 'alert' }, Q.hint) : null,
@@ -531,7 +531,7 @@ function viewQuiz() {
 /* ================= Kết quả ================= */
 function messageFor(c, t) {
   var p = t ? c / t : 0;
-  if (c === t && t > 0) return 'Trọn vẹn. Bạn trả lời đúng tất cả các câu.';
+  if (c === t && t > 0) return 'Xuất sắc! Không sai một câu nào.';
   if (p >= 0.9) return 'Rất tốt. Chỉ còn vài chi tiết nhỏ nữa là trọn vẹn.';
   if (p >= 0.7) return 'Khá tốt. Xem lại các câu sai để vững hơn.';
   if (p >= 0.5) return 'Đã nắm được một nửa. Làm lại các câu sai để chắc hơn.';
@@ -544,7 +544,7 @@ function viewResult() {
   var review = wrongItems.map(function (x) {
     var q = x.q, mine = x.sel && x.sel.size ? Array.from(x.sel).sort(function (a, b) { return a - b; }).map(function (k) { return q.o[k]; }).join(' · ') : 'Bỏ trống';
     return h('div', { class: 'card' },
-      h('div', { class: 'meta' }, 'Câu ' + (R.items.indexOf(x) + 1) + ' · mã ' + q.id + ' · ' + q.t),
+      h('div', { class: 'meta' }, 'Câu ' + (R.items.indexOf(x) + 1) + ' · Mã ' + q.id + ' · Mục ' + q.t),
       h('p', { class: 'q' }, q.q),
       h('p', { class: 'ans' }, h('span', { class: 'g' }, 'Đáp án đúng: '), q.a.map(function (k) { return q.o[k]; }).join(' · ')),
       h('p', { class: 'ans' }, h('span', { class: 'r' }, 'Bạn chọn: '), mine));
