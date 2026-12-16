@@ -80,7 +80,11 @@ input[type=number]{font:inherit;color:var(--ink);background:var(--surface);borde
 .score .big{font-size:3rem;font-weight:600;line-height:1.1;color:var(--blue);font-variant-numeric:tabular-nums}
 .score .sub{color:var(--ink2);margin-top:4px}
 .score .msg{margin-top:12px}
-.rev{display:grid;gap:10px;margin-top:8px}
+.rev{display:grid;gap:10px;margin-top:10px}
+.seg3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:var(--line);padding:4px;border-radius:12px}
+.seg3 button{min-height:42px;border:0;border-radius:9px;font:inherit;font-weight:600;background:transparent;color:var(--ink2);cursor:pointer}
+.seg3 button[aria-pressed="true"]{background:var(--surface);color:var(--blue)}
+.st.ok{color:var(--green)}.st.bad{color:var(--red)}
 .rev .ans{font-size:.9rem;margin-top:8px}.rev .ans .g{color:var(--green)}.rev .ans .r{color:var(--red)}
 .set{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
 .set label{flex:1}
@@ -450,14 +454,14 @@ function nextPractice() {
 function finishPractice() {
   var Q = S.quiz; stopTimer(); Q.done = true;
   showResult({ mode: 'practice', total: Q.items.length, correct: Q.okCount,
-    items: Q.items.map(function (it, n) { return { q: it.q, sel: Q.ans[n], correct: !!it.correct }; }), secs: Math.round((Date.now() - Q.t0) / 1000) });
+    items: Q.items.map(function (it, n) { return { q: it.q, order: it.order, sel: Q.ans[n], correct: !!it.correct }; }), secs: Math.round((Date.now() - Q.t0) / 1000) });
 }
 function submit(auto) {
   var Q = S.quiz; if (!Q || Q.done) return Promise.resolve();
   var unanswered = Q.ans.filter(function (s) { return !s.size; }).length;
   var go = function () {
     closeAsk(); Q.done = true; stopTimer();
-    var items = Q.items.map(function (it, n) { var ok = gradeItem(it, Q.ans[n]); record(it.q, ok); return { q: it.q, sel: Q.ans[n], correct: ok }; });
+    var items = Q.items.map(function (it, n) { var ok = gradeItem(it, Q.ans[n]); record(it.q, ok); return { q: it.q, order: it.order, sel: Q.ans[n], correct: ok }; });
     showResult({ mode: 'exam', total: items.length, correct: items.filter(function (x) { return x.correct; }).length, items: items,
       secs: Math.round((Date.now() - Q.t0) / 1000), auto: !!auto });
   };
@@ -552,16 +556,35 @@ function messageFor(c, t) {
 }
 function showResult(r) { S.result = r; S.quiz = null; S.screen = 'result'; render(); }
 
+function reviewCard(R, x, n) {
+  var q = x.q, blank = !x.sel || !x.sel.size;
+  var status = x.correct ? ['ok', '✔ Đúng'] : blank ? ['bad', '✘ Bỏ trống'] : ['bad', '✘ Sai'];
+  var opts = x.order.map(function (k, pos) {
+    var chosen = !blank && x.sel.has(k), right = q.a.indexOf(k) >= 0, cls = 'opt lock', mark = '';
+    if (chosen && right) { cls += ' ok'; mark = '✔'; }
+    else if (chosen) { cls += ' bad'; mark = '✘'; }
+    else if (right) { cls += ' miss'; mark = '✔'; }
+    return h('div', { class: cls }, h('span', { class: 'l' }, String.fromCharCode(65 + pos)), h('span', null, q.o[k]), h('span', { class: 'm' }, mark));
+  });
+  return h('div', { class: 'card' },
+    h('div', { class: 'meta' }, 'Câu ' + (n + 1) + ' · Mã ' + q.id + ' · Mục ' + q.t + ' · ', h('b', { class: 'st ' + status[0] }, status[1])),
+    h('p', { class: 'q' }, q.q),
+    q.multi ? h('p', { class: 'note' }, 'Câu chọn nhiều đáp án.') : null,
+    h('div', { class: 'opts' }, opts));
+}
 function viewResult() {
   var R = S.result, wrongItems = R.items.filter(function (x) { return !x.correct; });
-  var review = wrongItems.map(function (x) {
-    var q = x.q, mine = x.sel && x.sel.size ? Array.from(x.sel).sort(function (a, b) { return a - b; }).map(function (k) { return q.o[k]; }).join(' · ') : 'Bỏ trống';
-    return h('div', { class: 'card' },
-      h('div', { class: 'meta' }, 'Câu ' + (R.items.indexOf(x) + 1) + ' · Mã ' + q.id + ' · Mục ' + q.t),
-      h('p', { class: 'q' }, q.q),
-      h('p', { class: 'ans' }, h('span', { class: 'g' }, 'Đáp án đúng: '), q.a.map(function (k) { return q.o[k]; }).join(' · ')),
-      h('p', { class: 'ans' }, h('span', { class: 'r' }, 'Bạn chọn: '), mine));
+  var flt = S.revFilter || 'all';
+  var shown = [];
+  R.items.forEach(function (x, n) {
+    if (flt === 'wrong' && x.correct) return;
+    if (flt === 'right' && !x.correct) return;
+    shown.push(reviewCard(R, x, n));
   });
+  function tab(key, label) {
+    return h('button', { type: 'button', 'aria-pressed': String(flt === key), onclick: function () {
+      S.revFilter = key; var y = window.scrollY; render(); window.scrollTo(0, y); } }, label);
+  }
   return h('div', null,
     h('div', { class: 'top' }, iconBtn(ARROW, 'Về trang chủ', function () { S.screen = 'setup'; render(); }), h('h1', { class: 'grow' }, 'Kết quả')),
     h('div', { class: 'card score', style: 'margin-top:12px' },
@@ -573,8 +596,10 @@ function viewResult() {
       wrongItems.length ? h('button', { type: 'button', class: 'btn pri', onclick: function () {
         startSession('practice', buildItems(null, 0, wrongItems.map(function (x) { return x.q; }))); } }, 'Làm lại câu sai (' + wrongItems.length + ')') : null,
       h('button', { type: 'button', class: wrongItems.length ? 'btn sec' : 'btn pri', onclick: function () { S.screen = 'setup'; render(); } }, 'Làm đề mới')),
-    wrongItems.length ? h('h2', null, 'Các câu chưa đúng') : null,
-    h('div', { class: 'rev' }, review));
+    h('h2', null, 'Xem lại bài làm'),
+    h('div', { class: 'seg3', role: 'group', 'aria-label': 'Lọc câu' },
+      tab('all', 'Tất cả (' + R.total + ')'), tab('wrong', 'Sai (' + wrongItems.length + ')'), tab('right', 'Đúng (' + R.correct + ')')),
+    shown.length ? h('div', { class: 'rev' }, shown) : h('p', { class: 'muted', style: 'margin-top:12px' }, 'Không có câu nào trong mục này.'));
 }
 
 /* ================= Vẽ giao diện ================= */
