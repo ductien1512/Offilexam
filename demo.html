@@ -499,8 +499,24 @@ function viewQuiz() {
       h('span', { class: 'l' }, String.fromCharCode(65 + pos)), h('span', null, q.o[k]), h('span', { class: 'm' }, mark));
   });
 
-  var fb = null;
-  if (practiceLocked) fb = h('p', { class: 'fb ' + (it.correct ? 'ok' : 'bad'), role: 'status' }, it.correct ? `<span class="fic">✓</span><span>Chính xác! Đáp án đúng là ${q.a}.</span>` : `<span class="fic">✕</span><span>Chưa đúng. Bạn chọn ${chosen}, đáp án đúng là <b>${q.a}. ${q.o[q.a]}</b>.</span>`);
+    var fb = null;
+  if (practiceLocked) {
+    var letterOf = function (k) { return String.fromCharCode(65 + it.order.indexOf(k)); };
+    var chosenList = Array.from(sel).sort(function (a, b) {
+      return it.order.indexOf(a) - it.order.indexOf(b);
+    }).map(letterOf).join(', ');
+    var rightList = q.a.slice().sort(function (a, b) {
+      return it.order.indexOf(a) - it.order.indexOf(b);
+    }).map(function (k) {
+      return letterOf(k) + '. ' + q.o[k];
+    }).join('; ');
+
+    fb = h('p', { class: 'fb ' + (it.correct ? 'ok' : 'bad'), role: 'status' },
+      it.correct
+        ? [h('span', { class: 'fic' }, '✓ '), h('span', null, 'Chính xác! Đáp án đúng là ' + rightList + '.')]
+        : [h('span', { class: 'fic' }, '✕ '), h('span', null, 'Chưa đúng. Bạn chọn ' + chosenList + ', đáp án đúng là ', h('b', null, rightList), '.')]
+    );
+  }
 
   var act;
   if (!exam) {
