@@ -5,9 +5,6 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <title>Offilexam demo</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,wght@0,400;1,400&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#F2EDE0;--surface:#FAF6EC;--ink:#2B2117;--ink2:#5B4E3F;--line:#D8CBA9;
 --blue:#2F4A73;--on-blue:#FAF6EC;--blue-bg:#E4EAF3;
@@ -21,7 +18,7 @@
 --yellow:#D9B665;--yellow-bg:#2E2A22;color-scheme:dark}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Georgia,serif}
 .app{max-width:720px;margin:0 auto;min-height:100vh;
 padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(28px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
 h1{font-size:1.4rem;margin:0;font-weight:600}
@@ -41,7 +38,7 @@ p{margin:0}
 .bar i.g{background:var(--green)}.bar i.r{background:var(--red)}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
 .meta{font-size:.8rem;color:var(--ink2);margin-bottom:6px;font-variant-numeric:tabular-nums}
-.q{font-family:"Source Serif 4",Georgia,"Times New Roman",serif;font-style:italic;font-size:1.15rem;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
+.q{font-style:italic;font-size:1.15rem;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
 .note{font-size:.85rem;color:var(--ink2);margin-top:10px}
 .note.err{color:var(--red)}
 .opts{margin-top:10px;display:grid;gap:8px}
