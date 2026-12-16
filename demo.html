@@ -80,8 +80,8 @@ input[type=number]{font:inherit;color:var(--ink);background:var(--surface);borde
 .score .big{font-size:3rem;font-weight:600;line-height:1.1;color:var(--blue);font-variant-numeric:tabular-nums}
 .score .sub{color:var(--ink2);margin-top:4px}
 .score .msg{margin-top:12px}
-.rev{display:grid;gap:10px;margin-top:8px}
-.rev .meta b.g{color:var(--green)}.rev .meta b.r{color:var(--red)}
+.rev{display:grid;gap:10px;margin-top:12px}
+.rev .ans{font-size:.9rem;margin-top:8px}.rev .ans .g{color:var(--green)}.rev .ans .r{color:var(--red)}
 .set{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
 .set label{flex:1}
 .set input[type=checkbox]{width:22px;height:22px;accent-color:var(--blue)}
@@ -450,14 +450,14 @@ function nextPractice() {
 function finishPractice() {
   var Q = S.quiz; stopTimer(); Q.done = true;
   showResult({ mode: 'practice', total: Q.items.length, correct: Q.okCount,
-    items: Q.items.map(function (it, n) { return { q: it.q, order: it.order, sel: Q.ans[n], correct: !!it.correct }; }), secs: Math.round((Date.now() - Q.t0) / 1000) });
+    items: Q.items.map(function (it, n) { return { q: it.q, sel: Q.ans[n], correct: !!it.correct }; }), secs: Math.round((Date.now() - Q.t0) / 1000) });
 }
 function submit(auto) {
   var Q = S.quiz; if (!Q || Q.done) return Promise.resolve();
   var unanswered = Q.ans.filter(function (s) { return !s.size; }).length;
   var go = function () {
     closeAsk(); Q.done = true; stopTimer();
-    var items = Q.items.map(function (it, n) { var ok = gradeItem(it, Q.ans[n]); record(it.q, ok); return { q: it.q, order: it.order, sel: Q.ans[n], correct: ok }; });
+    var items = Q.items.map(function (it, n) { var ok = gradeItem(it, Q.ans[n]); record(it.q, ok); return { q: it.q, sel: Q.ans[n], correct: ok }; });
     showResult({ mode: 'exam', total: items.length, correct: items.filter(function (x) { return x.correct; }).length, items: items,
       secs: Math.round((Date.now() - Q.t0) / 1000), auto: !!auto });
   };
@@ -553,38 +553,27 @@ function messageFor(c, t) {
 function showResult(r) { S.result = r; S.quiz = null; S.screen = 'result'; render(); }
 
 function viewResult() {
-  var R = S.result, wrongItems = R.items.filter(function (x) { return !x.correct; }), filter = 'all';
-  var revBox = h('div', { class: 'rev' }), segBox = null;
-
-  function reviewCard(x) {
-    var q = x.q, n = R.items.indexOf(x) + 1, empty = !x.sel || !x.sel.size;
-    var status = x.correct ? 'Đúng' : (empty ? 'Bỏ trống' : 'Sai');
-    var opts = x.order.map(function (k, pos) {
-      var cls = 'opt lock', mark = '', chosen = !empty && x.sel.has(k), right = q.a.indexOf(k) >= 0;
-      if (chosen && right) { cls += ' ok'; mark = '✔'; }
-      else if (chosen) { cls += ' bad'; mark = '✘'; }
-      else if (right) { cls += ' miss'; mark = '✔'; }
-      return h('div', { class: cls },
-        h('span', { class: 'l' }, String.fromCharCode(65 + pos)), h('span', null, q.o[k]), h('span', { class: 'm' }, mark));
-    });
+  var R = S.result, wrongItems = R.items.filter(function (x) { return !x.correct; });
+  function reviewCard(x, n) {
+    var q = x.q, none = !(x.sel && x.sel.size);
+    var mine = none ? 'Bỏ trống' : Array.from(x.sel).sort(function (a, b) { return a - b; }).map(function (k) { return q.o[k]; }).join(' · ');
     return h('div', { class: 'card' },
-      h('div', { class: 'meta' }, 'Câu ' + n + ' · Mã ' + q.id + ' · Mục ' + q.t + ' · ',
-        h('b', { class: x.correct ? 'g' : 'r' }, (x.correct ? '✔ ' : '✘ ') + status)),
+      h('div', { class: 'meta' }, 'Câu ' + (n + 1) + ' · Mã ' + q.id + ' · Mục ' + q.t + ' · ' + (x.correct ? 'Đúng' : none ? 'Bỏ trống' : 'Sai')),
       h('p', { class: 'q' }, q.q),
-      q.multi ? h('p', { class: 'note' }, 'Câu chọn nhiều đáp án.') : null,
-      h('div', { class: 'opts' }, opts));
+      h('p', { class: 'ans' }, h('span', { class: 'g' }, 'Đáp án đúng: '), q.a.map(function (k) { return q.o[k]; }).join(' · ')),
+      h('p', { class: 'ans' }, h('span', { class: x.correct ? 'g' : 'r' }, 'Bạn chọn: '), mine));
   }
-  function fill() {
-    var list = filter === 'wrong' ? wrongItems : R.items;
-    revBox.replaceChildren.apply(revBox, list.map(reviewCard));
-    if (segBox) Array.prototype.forEach.call(segBox.children, function (b) { b.setAttribute('aria-pressed', String(b.dataset.f === filter)); });
+  var rev = h('div', { class: 'rev' }), tabAll, tabWrong;
+  function showTab(tab) {
+    tabAll.setAttribute('aria-pressed', String(tab === 'all'));
+    tabWrong.setAttribute('aria-pressed', String(tab === 'wrong'));
+    var list = R.items.map(function (x, n) { return { x: x, n: n }; }).filter(function (e) { return tab === 'all' || !e.x.correct; });
+    rev.replaceChildren.apply(rev, list.length ? list.map(function (e) { return reviewCard(e.x, e.n); })
+      : [h('p', { class: 'muted' }, 'Không có câu sai.')]);
   }
-  if (wrongItems.length) {
-    segBox = h('div', { class: 'seg', role: 'group', 'aria-label': 'Lọc câu xem lại' },
-      h('button', { type: 'button', 'data-f': 'all', onclick: function () { filter = 'all'; fill(); } }, 'Tất cả (' + R.items.length + ')'),
-      h('button', { type: 'button', 'data-f': 'wrong', onclick: function () { filter = 'wrong'; fill(); } }, 'Câu sai (' + wrongItems.length + ')'));
-  }
-  fill();
+  tabAll = h('button', { type: 'button', onclick: function () { showTab('all'); } }, 'Tất cả (' + R.items.length + ')');
+  tabWrong = h('button', { type: 'button', onclick: function () { showTab('wrong'); } }, 'Câu sai (' + wrongItems.length + ')');
+  showTab('all');
   return h('div', null,
     h('div', { class: 'top' }, iconBtn(ARROW, 'Về trang chủ', function () { S.screen = 'setup'; render(); }), h('h1', { class: 'grow' }, 'Kết quả')),
     h('div', { class: 'card score', style: 'margin-top:12px' },
@@ -597,7 +586,8 @@ function viewResult() {
         startSession('practice', buildItems(null, 0, wrongItems.map(function (x) { return x.q; }))); } }, 'Làm lại câu sai (' + wrongItems.length + ')') : null,
       h('button', { type: 'button', class: wrongItems.length ? 'btn sec' : 'btn pri', onclick: function () { S.screen = 'setup'; render(); } }, 'Làm đề mới')),
     h('h2', null, 'Xem lại bài làm'),
-    segBox, revBox);
+    h('div', { class: 'seg', role: 'group', 'aria-label': 'Lọc câu' }, tabAll, tabWrong),
+    rev);
 }
 
 /* ================= Vẽ giao diện ================= */
