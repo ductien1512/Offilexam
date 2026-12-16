@@ -380,7 +380,7 @@ function viewSettings() {
     h('h2', null, 'Giao diện'),
     seg('theme', [['auto', 'Theo máy'], ['light', 'Sáng'], ['dark', 'Tối']]),
     h('h2', null, 'Dữ liệu'),
-    h('p', { class: 'muted' }, DB.ok ? 'Đang có ' + S.wrong.size + ' câu sai được lưu. Mỗi câu khi trả lời đúng 3 lần liên tục sẽ tự động bỏ lưu' : 'Trình duyệt không cho lưu dữ liệu.'),
+    h('p', { class: 'muted' }, DB.ok ? 'Đang có ' + S.wrong.size + ' câu sai được lưu. Mỗi câu khi trả lời đúng 3 lần liên tiếp sẽ tự động bỏ lưu' : 'Trình duyệt không cho lưu dữ liệu.'),
     h('div', { class: 'act' }, h('button', { type: 'button', class: 'btn sec', onclick: function () {
       ask('Xóa danh sách câu sai?', 'Toàn bộ câu sai đã lưu sẽ bị xóa.', 'Xóa', true).then(function (ok) {
         if (!ok) return; S.wrong.clear(); DB.write('wrong', function (o) { o.clear(); }); render(); }); } }, 'Xóa danh sách câu sai')));
