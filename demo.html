@@ -326,7 +326,7 @@ function viewSetup() {
   });
 
   return h('div', null,
-    h('div', { class: 'top' }, h('h1', { class: 'grow' }, 'Offilexam'), iconBtn(GEAR, 'Thiết lập', function () { S.screen = 'settings'; render(); }, true)),
+    h('div', { class: 'top' }, h('h1', { class: 'grow' }, 'Offilexam'), iconBtn(GEAR, 'Cài đặt', function () { S.screen = 'settings'; render(); }, true)),
     h('p', { class: 'muted' }, 'Bộ câu hỏi: ' + B.questions.length + ' câu, ' + B.topics.length + ' mục'),
     B.errors.length ? h('details', { class: 'warnbox' },
       h('summary', null, B.errors.length + ' câu bị loại do lỗi dữ liệu'),
@@ -344,14 +344,14 @@ function viewSetup() {
     h('h2', null, 'Số câu'),
     h('div', { class: 'line' }, countIn, h('span', { class: 'muted' }, '/ ' + pool.length),
       quick.map(function (n) { return h('button', { type: 'button', class: 'pill', onclick: function () { S.count = n; countIn.value = n; } }, n === pool.length ? 'Tất cả' : String(n)); })),
-    exam ? h('p', { class: 'muted', style: 'margin-top:10px' }, 'Thời gian: ' + timeInfo + '. Đổi trong Thiết lập.') : null,
+    exam ? h('p', { class: 'muted', style: 'margin-top:10px' }, 'Thời gian: ' + timeInfo + '. Đổi trong Cài đặt.') : null,
     err,
     h('div', { class: 'act' }, h('button', { type: 'button', class: 'btn pri', onclick: start }, exam ? 'Bắt đầu thi thử' : 'Bắt đầu luyện tập')),
     wrongAll.length ? h('div', { class: 'act' }, h('button', { type: 'button', class: 'btn sec', onclick: function () {
       startSession('practice', buildItems(null, 0, wrongAll)); } }, 'Làm lại câu sai (' + wrongAll.length + ')')) : null);
 }
 
-/* ================= Màn hình: thiết lập chuyên sâu ================= */
+/* ================= Màn hình: cài đặt ================= */
 function viewSettings() {
   var c = S.cfg;
   function toggle(label, key) {
