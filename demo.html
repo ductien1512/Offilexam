@@ -500,7 +500,7 @@ function viewQuiz() {
   });
 
   var fb = null;
-  if (practiceLocked) fb = h('p', { class: 'fb ' + (it.correct ? 'ok' : 'bad'), role: 'status' }, it.correct ? 'Chính xác.' : 'Chưa đúng. Đáp án đúng đã được đánh dấu.');
+  if (practiceLocked) fb = h('p', { class: 'fb ' + (it.correct ? 'ok' : 'bad'), role: 'status' }, it.correct ? 'Chính xác! Đáp án đúng là ${q.a}.' : 'Chưa đúng. Bạn chọn ${chosen}, đáp án đúng là ${q.a}. ${q.o[q.a]}.');
 
   var act;
   if (!exam) {
@@ -535,7 +535,7 @@ function messageFor(c, t) {
   if (p >= 0.9) return 'Rất tốt! Gần như nắm vững nội dung.';
   if (p >= 0.7) return 'Khá tốt, hãy ôn lại những câu còn sai.';
   if (p >= 0.5) return 'Còn chưa tốt, hãy ôn lại để chắc hơn.';
-  return 'Cần cố gắng thêm, hãy ôn lại thêm nhiều lần nữa';
+  return 'Cố gắng thêm nhé!';
 }
 function showResult(r) { S.result = r; S.quiz = null; S.screen = 'result'; render(); }
 
