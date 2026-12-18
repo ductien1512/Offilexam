@@ -81,6 +81,10 @@ input[type=number]{font:inherit;color:var(--ink);background:var(--surface);borde
 .score .sub{color:var(--ink2);margin-top:4px}
 .score .msg{margin-top:12px}
 .rev{display:grid;gap:10px;margin-top:12px}
+.nt{margin-top:12px;background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--blue);border-radius:10px;padding:10px 12px;font-size:.95rem;overflow-wrap:anywhere}
+.nt b{color:var(--blue)}
+.warnbox.y{background:var(--yellow-bg);color:var(--yellow)}
+.rev .ans .b{color:var(--blue)}
 .rev .ans{font-size:.9rem;margin-top:8px}.rev .ans .g{color:var(--green)}.rev .ans .r{color:var(--red)}
 .set{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
 .set label{flex:1}
@@ -223,7 +227,7 @@ function loadBank() {
     return { fatal: 'Không tìm thấy bộ câu hỏi. Hãy đặt file questions.js cùng thư mục với demo.html và khai báo const BANK = {…}.' };
   if (!Array.isArray(BANK.questions)) return { fatal: 'BANK.questions phải là một mảng câu hỏi.' };
   var hasTopics = BANK.topics && typeof BANK.topics === 'object' && !Array.isArray(BANK.topics);
-  var topicName = {}, errors = [], qs = [], seen = {};
+  var topicName = {}, errors = [], warns = [], qs = [], seen = {};
   if (hasTopics) Object.keys(BANK.topics).forEach(function (k) { topicName[k] = String(BANK.topics[k]); });
   BANK.questions.forEach(function (r, n) {
     var tag = 'Mục thứ ' + (n + 1) + (r && r.id !== undefined ? ' (id ' + r.id + ')' : '');
@@ -244,9 +248,12 @@ function loadBank() {
     if (new Set(a).size !== a.length) return bad('đáp án đúng bị lặp');
     var fix = r.fix == null ? 0 : r.fix;
     if (!Number.isInteger(fix) || fix < 0 || fix > r.o.length) return bad('fix phải là số nguyên từ 0 đến ' + r.o.length);
+    if (r.n != null && typeof r.n !== 'string') return bad('n (ghi chú) phải là chuỗi');
+    var note = r.n == null ? '' : r.n.trim();
+    if (note.length > 200) warns.push(tag + ': ghi chú dài ' + note.length + ' ký tự (khuyến nghị dưới 200), có thể vỡ bố cục trên điện thoại');
     seen[r.id] = 1;
     var opts = r.o.map(String);
-    qs.push({ id: r.id, t: r.t, q: r.q, o: opts, a: a.slice().sort(function (x, y) { return x - y; }), fix: fix,
+    qs.push({ id: r.id, t: r.t, q: r.q, o: opts, a: a.slice().sort(function (x, y) { return x - y; }), fix: fix, n: note,
       multi: a.length >= 2, pos: qs.length,
       qk: r.id + '|' + fnv(r.q + '\u0001' + opts.join('\u0001') + '\u0001' + a.slice().sort().join(',')) });
   });
@@ -255,7 +262,7 @@ function loadBank() {
   var topics = [];
   if (hasTopics) Object.keys(topicName).forEach(function (k) { if (counts[k]) topics.push({ code: k, name: topicName[k] }); });
   else qs.forEach(function (q) { if (!topics.some(function (x) { return x.code === q.t; })) topics.push({ code: q.t, name: q.t }); });
-  return { questions: qs, topics: topics, errors: errors };
+  return { questions: qs, topics: topics, errors: errors, warns: warns };
 }
 
 /* ================= Tạo đề ================= */
@@ -332,6 +339,9 @@ function viewSetup() {
       h('summary', null, B.errors.length + ' câu bị loại do lỗi dữ liệu'),
       h('ul', null, B.errors.slice(0, 30).map(function (m) { return h('li', null, m); })),
       B.errors.length > 30 ? h('p', null, 'và ' + (B.errors.length - 30) + ' lỗi khác.') : null) : null,
+    B.warns.length ? h('details', { class: 'warnbox y' },
+      h('summary', null, B.warns.length + ' cảnh báo về ghi chú quá dài'),
+      h('ul', null, B.warns.slice(0, 30).map(function (m) { return h('li', null, m); }))) : null,
     !DB.ok ? h('div', { class: 'warnbox' }, 'Trình duyệt không cho lưu dữ liệu. Câu sai và thiết lập sẽ mất khi đóng trang.') : null,
     h('div', { class: 'seg', role: 'group', 'aria-label': 'Chế độ' },
       h('button', { type: 'button', 'aria-pressed': String(!exam), onclick: function () { S.mode = 'practice'; render(); } }, 'Luyện tập'),
@@ -536,6 +546,7 @@ function viewQuiz() {
       Q.hint ? h('p', { class: 'note err', role: 'alert' }, Q.hint) : null,
       exam && locked ? h('p', { class: 'note err', role: 'alert' }, 'Hết giờ. Bấm Nộp bài để xem kết quả.') : null),
     h('div', { class: 'opts' }, opts), fb,
+    practiceLocked && q.n ? h('div', { class: 'nt' }, h('b', null, 'Nội dung đúng: '), q.n) : null,
     act ? h('div', { class: 'act' }, act) : null);
   updateChip();
   return view;
@@ -561,7 +572,8 @@ function viewResult() {
       h('div', { class: 'meta' }, 'Câu ' + (n + 1) + ' · Mã ' + q.id + ' · Mục ' + q.t + ' · ' + (x.correct ? 'Đúng' : none ? 'Bỏ trống' : 'Sai')),
       h('p', { class: 'q' }, q.q),
       h('p', { class: 'ans' }, h('span', { class: 'g' }, 'Đáp án đúng: '), q.a.map(function (k) { return q.o[k]; }).join(' · ')),
-      h('p', { class: 'ans' }, h('span', { class: x.correct ? 'g' : 'r' }, 'Bạn chọn: '), mine));
+      h('p', { class: 'ans' }, h('span', { class: x.correct ? 'g' : 'r' }, 'Bạn chọn: '), mine),
+      q.n ? h('p', { class: 'ans' }, h('span', { class: 'b' }, 'Nội dung đúng: '), q.n) : null);
   }
   var rev = h('div', { class: 'rev' }), tabAll, tabWrong;
   function showTab(tab) {
